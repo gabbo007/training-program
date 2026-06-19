@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Training"/>
+  <title>Programma Allenamento</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, system-ui, sans-serif; background: #F2F2F0; }
+    button { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const { useState } = React;
+
+const days = [
+  {
+    id: 0, day: "LUNEDÌ", session: "A – Upper Push/Pull", tag: "Forza", tagColor: "#2A5FA5",
+    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Presa NEUTRA su tutti i movimenti di trazione (gomito sinistro).",
+    exercises: [
+      { name: "Panca piana", sets: 3, reps: "10-12", rest: "60s", rpe: "6-7", note: "Scapole retratte" },
+      { name: "Lat machine presa neutra", sets: 3, reps: "10-12", rest: "45s", rpe: "6-7", note: "Tira verso il mento" },
+      { name: "Shoulder press manubri", sets: 3, reps: "10-12", rest: "45s", rpe: "6", note: "Seduto" },
+      { name: "Cable row presa neutra", sets: 3, reps: "12-15", rest: "45s", rpe: "6", note: "Gomiti vicini al corpo" },
+      { name: "Tricipiti pushdown corda", sets: 2, reps: "15", rest: "45s", rpe: "6", note: "Monitora gomito sinistro" },
+      { name: "Curl martello manubri", sets: 2, reps: "12-15", rest: "45s", rpe: "6", note: "Presa neutra" },
+    ],
+  },
+  {
+    id: 1, day: "MARTEDÌ", session: "B – Lower Body", tag: "Forza", tagColor: "#2A5FA5",
+    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Ginocchio: mai sotto i 90 gradi. Niente salti.",
+    exercises: [
+      { name: "Goblet squat (max 90°)", sets: 3, reps: "10-12", rest: "60s", rpe: "6", note: "Stop se fastidio al ginocchio" },
+      { name: "Romanian deadlift", sets: 3, reps: "10-12", rest: "60s", rpe: "6-7", note: "Schiena neutra" },
+      { name: "Hip thrust bilanciere", sets: 3, reps: "12-15", rest: "45s", rpe: "7", note: "Esercizio principale" },
+      { name: "Leg curl sdraiato", sets: 3, reps: "12-15", rest: "45s", rpe: "6", note: "Protegge il ginocchio" },
+      { name: "Leg press unilaterale", sets: 2, reps: "12 per lato", rest: "45s", rpe: "6", note: "Piede alto, max 90 gradi" },
+      { name: "Calf raise in piedi", sets: 2, reps: "20", rest: "30s", rpe: "6", note: "" },
+    ],
+  },
+  {
+    id: 2, day: "MERCOLEDÌ", session: "C – Schiena + Core", tag: "Ipertrofia", tagColor: "#C07A2A",
+    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Volume tirate moderato.",
+    exercises: [
+      { name: "Chest supported row manubri", sets: 3, reps: "10-12", rest: "45s", rpe: "6-7", note: "Panca inclinata, gomiti a 45°. Alternativa: cable row presa neutra" },
+      { name: "Facepull corda al cavo", sets: 3, reps: "15-20", rest: "30s", rpe: "6", note: "Non saltare mai" },
+      { name: "Plank anteriore", sets: 3, reps: "30-40s", rest: "45s", rpe: "6", note: "Glutei contratti" },
+      { name: "Dead bug", sets: 3, reps: "8 per lato", rest: "45s", rpe: "6", note: "Lombare sempre a terra" },
+      { name: "Pallof press al cavo", sets: 2, reps: "12 per lato", rest: "45s", rpe: "6", note: "Anti-rotazione core" },
+    ],
+  },
+  {
+    id: 3, day: "GIOVEDÌ", session: "RIPOSO ATTIVO", tag: "Recovery", tagColor: "#4A7C59",
+    alert: "",
+    exercises: [], restDay: true,
+    restContent: [
+      "🚶 Camminata 30 minuti (abbassa il cortisolo)",
+      "🧘 Stretching statico 10 minuti",
+      "🔵 Foam rolling: glutei, quadricipiti, dorsali",
+      "💧 Idratazione: almeno 2 litri",
+    ],
+  },
+  {
+    id: 4, day: "VENERDÌ", session: "D – Full Body Metabolico", tag: "Metabolico", tagColor: "#B03A3A",
+    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30.",
+    exercises: [], circuit: true,
+    circuits: [
+      {
+        name: "CIRCUITO A — 3 giri (30s rest tra esercizi, 90s tra giri)",
+        items: [
+          "Kettlebell swing — 15 rep (se KB max 12kg: 20-25 rep o swing a una mano alternata)",
+          "Push-up presa larga — 12 rep",
+          "Goblet squat — 12 rep",
+          "Plank — 30 secondi",
+        ],
+      },
+      {
+        name: "CIRCUITO B — 3 giri",
+        items: [
+          "Farmer carry manubri pesanti — 20 metri",
+          "Band pull-apart — 15 rep",
+          "Hip thrust bodyweight — 20 rep",
+          "Mountain climber lento — 20 rep totali",
+        ],
+      },
+      {
+        name: "CARDIO FINALE",
+        items: ["Bike o vogatore — 10 minuti ritmo sostenuto (RPE 6-7, zona aerobica)"],
+      },
+    ],
+  },
+  {
+    id: 5, day: "SABATO", session: "E – Lower Body + Core", tag: "Forza", tagColor: "#2A5FA5",
+    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Seconda sessione gambe, enfasi core.",
+    exercises: [
+      { name: "Step-up basso (20-25 cm)", sets: 3, reps: "10 per lato", rest: "45s", rpe: "6", note: "Spinta dal tallone" },
+      { name: "Single leg deadlift", sets: 3, reps: "8-10 per lato", rest: "45s", rpe: "6", note: "Inizia senza carico" },
+      { name: "Glute bridge unilaterale", sets: 3, reps: "15 per lato", rest: "45s", rpe: "6", note: "" },
+      { name: "Leg curl seduto", sets: 3, reps: "12-15", rest: "45s", rpe: "6-7", note: "Priorità ginocchio" },
+      { name: "Ab wheel rollout", sets: 3, reps: "8-10", rest: "45s", rpe: "7", note: "Core anti-estensione" },
+      { name: "Side plank", sets: 2, reps: "25-30s per lato", rest: "30s", rpe: "6", note: "" },
+    ],
+  },
+  {
+    id: 6, day: "DOMENICA", session: "RIPOSO", tag: "Off", tagColor: "#888",
+    alert: "", exercises: [], offDay: true,
+  },
+];
+
+const progressionWeeks = [
+  { week: "Settimana 1", color: "#4A7C59", desc: "Carichi CONSERVATIVI. Impara la tecnica. RPE max 6." },
+  { week: "Settimana 2", color: "#4A7C59", desc: "Completate tutte le reps? +2,5 kg sui grandi esercizi, +1,25 kg su braccia e isolamento." },
+  { week: "Settimana 3", color: "#C07A2A", desc: "Stessi carichi di Sett. 2 + aggiungi 1 serie agli esercizi principali (da 3 a 4)." },
+  { week: "Settimana 4 — DELOAD", color: "#B03A3A", desc: "Riduci il carico del 20%. Mantieni il volume. Obbligatorio, non saltare." },
+  { week: "Blocco 2 (Sett. 5+)", color: "#2A5FA5", desc: "Riparte dal carico di Sett. 3 + 5%. Recuperi piu brevi. RPE target 7-8." },
+];
+
+const warmup = [
+  { phase: "Attivazione (3 min)", items: ["Bike o vogatore leggero", "Marcia sul posto con braccia attive"] },
+  { phase: "Mobilita articolare (3-4 min)", items: ["Rotazioni spalle — 20 rep", "Cat-Cow vertebrale — 10 rep lente", "Hip circle in piedi — 10 per lato", "Ankle mobility a parete — 10 per lato", "Band pull-apart — 15 rep"] },
+  { phase: "Attivazione muscolare (2-3 min)", items: ["Glute bridge a terra — 15 rep", "Dead bug lento — 8 per lato", "Band clamshell — 12 per lato", "Facepull con elastico — 15 rep"] },
+];
+
+const cooldown = [
+  "Stretching quadricipite in piedi — 30s per lato",
+  "Stretching ischio-crurali seduto — 30s per lato",
+  "Figura 4 a terra per l'anca — 30s per lato",
+  "Stretching flessori avambraccio — 30s per lato (gomito)",
+  "Respirazione 4-4-4-4 — 1 minuto",
+];
+
+function Pill({ label, value, accent }) {
+  return (
+    <div style={{ background: accent ? "#EDF2FC" : "#F5F5F2", borderRadius: 8, padding: "6px 10px", textAlign: "center", minWidth: 52 }}>
+      <div style={{ fontSize: 10, color: "#999", fontWeight: 700, marginBottom: 2 }}>{label}</div>
+      <div style={{ fontSize: 15, fontWeight: 800, color: accent ? "#2A5FA5" : "#222" }}>{value}</div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeDay, setActiveDay] = useState(0);
+  const [view, setView] = useState("Settimana");
+  const d = days[activeDay];
+
+  return (
+    <div style={{ fontFamily: "-apple-system, system-ui, sans-serif", background: "#F2F2F0", minHeight: "100vh" }}>
+
+      {/* Header */}
+      <div style={{ background: "#111", color: "#fff", padding: "20px 16px 16px" }}>
+        <div style={{ fontSize: 11, letterSpacing: 3, color: "#777", marginBottom: 6, textTransform: "uppercase" }}>Programma 12 Settimane · Blocco 1</div>
+        <div style={{ fontSize: 22, fontWeight: 800 }}>Ricomposizione Corporea</div>
+        <div style={{ fontSize: 13, color: "#aaa", marginTop: 4 }}>5 giorni · 35-40 min · Palestra completa</div>
+      </div>
+
+      {/* Tab bar */}
+      <div style={{ background: "#fff", display: "flex", borderBottom: "1px solid #E0E0DC", position: "sticky", top: 0, zIndex: 10 }}>
+        {["Settimana", "Warm-up", "Progressione"].map(v => (
+          <button key={v} onClick={() => setView(v)} style={{
+            flex: 1, padding: "13px 0", border: "none", background: "none", cursor: "pointer",
+            fontSize: 13, fontWeight: 700, color: view === v ? "#111" : "#999",
+            borderBottom: view === v ? "3px solid #111" : "3px solid transparent",
+          }}>{v}</button>
+        ))}
+      </div>
+
+      {/* SETTIMANA */}
+      {view === "Settimana" && (
+        <div>
+          {/* Day pills */}
+          <div style={{ background: "#fff", padding: "12px 10px", display: "flex", gap: 6, overflowX: "auto", borderBottom: "1px solid #E0E0DC" }}>
+            {days.map(d2 => (
+              <button key={d2.id} onClick={() => setActiveDay(d2.id)} style={{
+                minWidth: 46, padding: "9px 4px", borderRadius: 10, border: "none", cursor: "pointer", textAlign: "center",
+                background: activeDay === d2.id ? "#111" : "#F5F5F2",
+                color: activeDay === d2.id ? "#fff" : "#555",
+              }}>
+                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.5 }}>{d2.day.slice(0,3)}</div>
+                <div style={{ width: 7, height: 7, borderRadius: "50%", background: d2.offDay ? "#ccc" : d2.restDay ? "#4A7C59" : d2.tagColor, margin: "4px auto 0" }} />
+              </button>
+            ))}
+          </div>
+
+          <div style={{ padding: "18px 14px" }}>
+            {/* Day header */}
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: d.tagColor, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>{d.day}</div>
+              <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.2, marginBottom: 10 }}>{d.session}</div>
+              {d.alert ? (
+                <div style={{ background: "#FEF9EC", border: "1px solid #F0D080", borderRadius: 8, padding: "10px 13px", fontSize: 13, color: "#7A5500", lineHeight: 1.5 }}>
+                  ⚠ {d.alert}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Rest day */}
+            {d.restDay && (
+              <div style={{ background: "#fff", borderRadius: 12, padding: 18 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#4A7C59", marginBottom: 14 }}>Attivita consigliate</div>
+                {d.restContent.map((item, i) => (
+                  <div key={i} style={{ fontSize: 16, color: "#333", marginBottom: 10, padding: "11px 13px", background: "#F0F7F2", borderRadius: 8 }}>{item}</div>
+                ))}
+              </div>
+            )}
+
+            {/* Off day */}
+            {d.offDay && (
+              <div style={{ background: "#fff", borderRadius: 12, padding: 32, textAlign: "center" }}>
+                <div style={{ fontSize: 48, marginBottom: 14 }}>😴</div>
+                <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Riposo completo</div>
+                <div style={{ fontSize: 15, color: "#666", lineHeight: 1.5 }}>Il recupero e parte del programma. Il muscolo cresce quando riposi.</div>
+              </div>
+            )}
+
+            {/* Circuit */}
+            {d.circuit && d.circuits.map((c, ci) => (
+              <div key={ci} style={{ background: "#fff", borderRadius: 12, padding: 16, marginBottom: 12 }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: "#B03A3A", letterSpacing: 0.5, marginBottom: 12, textTransform: "uppercase" }}>{c.name}</div>
+                {c.items.map((item, ii) => (
+                  <div key={ii} style={{ fontSize: 15, color: "#333", padding: "9px 0", borderBottom: ii < c.items.length - 1 ? "1px solid #F0F0EC" : "none", lineHeight: 1.4 }}>{item}</div>
+                ))}
+              </div>
+            ))}
+
+            {/* Exercises */}
+            {d.exercises && d.exercises.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {d.exercises.map((ex, i) => (
+                  <div key={i} style={{ background: "#fff", borderRadius: 12, padding: 15 }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "#BBB", marginBottom: 4 }}>ESERCIZIO {i + 1}</div>
+                    <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2, marginBottom: 10 }}>{ex.name}</div>
+                    <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+                      <Pill label="Serie" value={ex.sets} />
+                      <Pill label="Reps" value={ex.reps} />
+                      <Pill label="Rest" value={ex.rest} />
+                      <Pill label="RPE" value={ex.rpe} accent />
+                    </div>
+                    {ex.note ? <div style={{ marginTop: 9, fontSize: 13, color: "#666", fontStyle: "italic" }}>→ {ex.note}</div> : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* WARM-UP */}
+      {view === "Warm-up" && (
+        <div style={{ padding: "18px 14px" }}>
+          <div style={{ fontSize: 21, fontWeight: 800, marginBottom: 4 }}>Riscaldamento</div>
+          <div style={{ fontSize: 13, color: "#666", marginBottom: 18 }}>8-10 minuti · Ogni sessione</div>
+          {warmup.map((ph, i) => (
+            <div key={i} style={{ background: "#fff", borderRadius: 12, padding: 16, marginBottom: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#4A7C59", marginBottom: 11 }}>{ph.phase}</div>
+              {ph.items.map((item, j) => (
+                <div key={j} style={{ fontSize: 15, color: "#333", padding: "8px 0", borderBottom: j < ph.items.length - 1 ? "1px solid #F0F0EC" : "none" }}>{item}</div>
+              ))}
+            </div>
+          ))}
+          <div style={{ fontSize: 21, fontWeight: 800, marginBottom: 4, marginTop: 24 }}>Defaticamento</div>
+          <div style={{ fontSize: 13, color: "#666", marginBottom: 18 }}>5 minuti · Dopo ogni sessione</div>
+          <div style={{ background: "#fff", borderRadius: 12, padding: 16 }}>
+            {cooldown.map((item, i) => (
+              <div key={i} style={{ fontSize: 15, color: "#333", padding: "8px 0", borderBottom: i < cooldown.length - 1 ? "1px solid #F0F0EC" : "none" }}>{item}</div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* PROGRESSIONE */}
+      {view === "Progressione" && (
+        <div style={{ padding: "18px 14px" }}>
+          <div style={{ fontSize: 21, fontWeight: 800, marginBottom: 4 }}>Progressione del carico</div>
+          <div style={{ fontSize: 13, color: "#666", marginBottom: 18 }}>Come aumentare i pesi settimana per settimana</div>
+          {progressionWeeks.map((w, i) => (
+            <div key={i} style={{ background: "#fff", borderRadius: 12, padding: 16, marginBottom: 10, borderLeft: `5px solid ${w.color}` }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: w.color, marginBottom: 7 }}>{w.week}</div>
+              <div style={{ fontSize: 16, color: "#333", lineHeight: 1.5 }}>{w.desc}</div>
+            </div>
+          ))}
+          <div style={{ background: "#EDF4EF", borderRadius: 12, padding: 18, marginTop: 6 }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: "#2A4A33", marginBottom: 7 }}>Regola d'oro</div>
+            <div style={{ fontSize: 15, color: "#2A4A33", lineHeight: 1.6 }}>
+              Se non completi le reps con buona tecnica, il carico e troppo alto. Scala senza ego. La progressione costante batte sempre lo sforzo eroico del singolo giorno.
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
