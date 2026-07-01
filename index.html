@@ -1,306 +1,656 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
-  <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-  <meta name="apple-mobile-web-app-title" content="Training"/>
-  <title>Programma Allenamento</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, system-ui, sans-serif; background: #F2F2F0; }
-    button { -webkit-tap-highlight-color: transparent; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training – Gabriele</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222;
+    --border: #2a2a2a;
+    --accent: #e8ff00;
+    --accent2: #ff4d00;
+    --text: #f0f0f0;
+    --muted: #666;
+    --judo: #1a3a2a;
+    --judo-accent: #00c96e;
+    --warn: #ff9500;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Helvetica Neue', Arial, sans-serif; min-height: 100vh; }
+
+  /* NAV */
+  nav { display: flex; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 100; }
+  nav button { flex: 1; padding: 14px 4px; background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* HEADER */
+  .header { padding: 20px 16px 8px; }
+  .header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
+  .header .sub { color: var(--muted); font-size: 12px; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* WEEK STRIP */
+  .week-strip { display: flex; gap: 6px; padding: 12px 16px; overflow-x: auto; scrollbar-width: none; }
+  .week-strip::-webkit-scrollbar { display: none; }
+  .day-pill { flex-shrink: 0; padding: 8px 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); cursor: pointer; text-align: center; transition: all 0.15s; }
+  .day-pill.active { background: var(--accent); border-color: var(--accent); color: #000; }
+  .day-pill.judo-day { border-color: var(--judo-accent); }
+  .day-pill .pill-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .day-pill .pill-sub { font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .day-pill.active .pill-sub { color: #000; }
+
+  /* SESSION CARD */
+  .session { padding: 0 16px 32px; display: none; }
+  .session.visible { display: block; }
+  .session-header { padding: 16px 0 12px; }
+  .session-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent2); margin-bottom: 4px; }
+  .session-title { font-size: 28px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.1; }
+  .session-meta { display: flex; gap: 12px; margin-top: 10px; }
+  .meta-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  /* ALERT BOX */
+  .alert { background: #1a1500; border: 1px solid #3a3000; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px; line-height: 1.5; color: #d4b800; }
+  .alert-judo { background: var(--judo); border-color: var(--judo-accent); color: var(--judo-accent); }
+
+  /* EXERCISE CARD */
+  .ex-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 10px; }
+  .ex-num { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+  .ex-name { font-size: 18px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.02em; }
+  .ex-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .stat { background: var(--surface2); border-radius: 8px; padding: 8px 12px; text-align: center; min-width: 60px; }
+  .stat-label { font-size: 9px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .stat.rpe .stat-val { color: #6eb5ff; }
+  .ex-note { font-size: 12px; color: var(--muted); font-style: italic; }
+  .ex-note::before { content: '→ '; }
+
+  /* CIRCUIT BLOCK */
+  .circuit-block { background: #0d1a0d; border: 1px solid #1a3a1a; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .circuit-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .circuit-label { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--judo-accent); }
+  .circuit-rounds { font-size: 11px; color: var(--muted); }
+  .circuit-ex { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #1a3a1a; }
+  .circuit-ex:last-child { border-bottom: none; padding-bottom: 0; }
+  .circuit-ex-name { font-size: 14px; font-weight: 700; }
+  .circuit-ex-detail { font-size: 12px; color: var(--muted); }
+  .rest-bar { background: #1a1a1a; border-radius: 6px; padding: 8px 12px; text-align: center; font-size: 11px; color: var(--warn); font-weight: 700; margin: 6px 0; letter-spacing: 0.06em; }
+
+  /* EMOM BLOCK */
+  .emom-block { background: #1a0d00; border: 1px solid #3a1a00; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .emom-label { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent2); margin-bottom: 12px; }
+
+  /* LOG SECTION */
+  .log-section { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .log-toggle { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .log-form { display: none; margin-top: 12px; }
+  .log-form.open { display: block; }
+  .log-ex-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+  .log-ex-label { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .log-inputs { display: flex; gap: 8px; }
+  .log-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; color: var(--text); font-size: 14px; text-align: center; }
+  .log-input::placeholder { color: var(--muted); font-size: 12px; }
+  .log-save-btn { width: 100%; margin-top: 12px; background: var(--accent); color: #000; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer; letter-spacing: 0.04em; }
+  .log-note-area { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text); font-size: 13px; margin-top: 8px; resize: none; }
+
+  /* HISTORY TAB */
+  .history-section { padding: 16px; }
+  .history-day { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .history-date { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .history-session-name { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .history-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .history-row:last-child { border-bottom: none; }
+  .history-rpe { color: #6eb5ff; font-weight: 700; }
+  .history-note { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 8px; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  /* PROGRESSIONE TAB */
+  .prog-section { padding: 16px; }
+  .prog-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .prog-week { font-size: 11px; color: var(--accent2); font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .prog-title { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+  .prog-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* TIMER */
+  .timer-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 16px; display: none; z-index: 200; }
+  .timer-bar.visible { display: flex; align-items: center; justify-content: space-between; }
+  .timer-display { font-size: 28px; font-weight: 900; color: var(--accent); letter-spacing: -0.04em; }
+  .timer-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .timer-btn { background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .timer-stop { background: var(--surface2); color: var(--muted); }
+  .rest-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; color: var(--warn); font-size: 12px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+</style>
 </head>
 <body>
-<div id="root"></div>
-<script type="text/babel">
 
-const { useState } = React;
+<nav>
+  <button class="active" onclick="showTab('settimana')">Settimana</button>
+  <button onclick="showTab('storico')">Storico</button>
+  <button onclick="showTab('progressione')">Progressione</button>
+</nav>
 
-const days = [
-  {
-    id: 0, day: "LUNEDÌ", session: "A – Upper Push/Pull", tag: "Forza", tagColor: "#2A5FA5",
-    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Presa NEUTRA su tutti i movimenti di trazione (gomito sinistro).",
-    exercises: [
-      { name: "Panca piana", sets: 3, reps: "10-12", rest: "60s", rpe: "6-7", note: "Scapole retratte" },
-      { name: "Lat machine presa neutra", sets: 3, reps: "10-12", rest: "45s", rpe: "6-7", note: "Tira verso il mento" },
-      { name: "Shoulder press manubri", sets: 3, reps: "10-12", rest: "45s", rpe: "6", note: "Seduto" },
-      { name: "Cable row presa neutra", sets: 3, reps: "12-15", rest: "45s", rpe: "6", note: "Gomiti vicini al corpo" },
-      { name: "Tricipiti pushdown corda", sets: 2, reps: "15", rest: "45s", rpe: "6", note: "Monitora gomito sinistro" },
-      { name: "Curl martello manubri", sets: 2, reps: "12-15", rest: "45s", rpe: "6", note: "Presa neutra" },
-    ],
-  },
-  {
-    id: 1, day: "MARTEDÌ", session: "B – Lower Body", tag: "Forza", tagColor: "#2A5FA5",
-    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Ginocchio: mai sotto i 90 gradi. Niente salti.",
-    exercises: [
-      { name: "Goblet squat (max 90°)", sets: 3, reps: "10-12", rest: "60s", rpe: "6", note: "Stop se fastidio al ginocchio" },
-      { name: "Romanian deadlift", sets: 3, reps: "10-12", rest: "60s", rpe: "6-7", note: "Schiena neutra" },
-      { name: "Hip thrust bilanciere", sets: 3, reps: "12-15", rest: "45s", rpe: "7", note: "Esercizio principale" },
-      { name: "Leg curl sdraiato", sets: 3, reps: "12-15", rest: "45s", rpe: "6", note: "Protegge il ginocchio" },
-      { name: "Leg press unilaterale", sets: 2, reps: "12 per lato", rest: "45s", rpe: "6", note: "Piede alto, max 90 gradi" },
-      { name: "Calf raise in piedi", sets: 2, reps: "20", rest: "30s", rpe: "6", note: "" },
-    ],
-  },
-  {
-    id: 2, day: "MERCOLEDÌ", session: "C – Schiena + Core", tag: "Ipertrofia", tagColor: "#C07A2A",
-    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Volume tirate moderato.",
-    exercises: [
-      { name: "Chest supported row manubri", sets: 3, reps: "10-12", rest: "45s", rpe: "6-7", note: "Panca inclinata, gomiti a 45°. Alternativa: cable row presa neutra" },
-      { name: "Facepull corda al cavo", sets: 3, reps: "15-20", rest: "30s", rpe: "6", note: "Non saltare mai" },
-      { name: "Plank anteriore", sets: 3, reps: "30-40s", rest: "45s", rpe: "6", note: "Glutei contratti" },
-      { name: "Dead bug", sets: 3, reps: "8 per lato", rest: "45s", rpe: "6", note: "Lombare sempre a terra" },
-      { name: "Pallof press al cavo", sets: 2, reps: "12 per lato", rest: "45s", rpe: "6", note: "Anti-rotazione core" },
-    ],
-  },
-  {
-    id: 3, day: "GIOVEDÌ", session: "RIPOSO ATTIVO", tag: "Recovery", tagColor: "#4A7C59",
-    alert: "",
-    exercises: [], restDay: true,
-    restContent: [
-      "🚶 Camminata 30 minuti (abbassa il cortisolo)",
-      "🧘 Stretching statico 10 minuti",
-      "🔵 Foam rolling: glutei, quadricipiti, dorsali",
-      "💧 Idratazione: almeno 2 litri",
-    ],
-  },
-  {
-    id: 4, day: "VENERDÌ", session: "D – Full Body Metabolico", tag: "Metabolico", tagColor: "#B03A3A",
-    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30.",
-    exercises: [], circuit: true,
-    circuits: [
-      {
-        name: "CIRCUITO A — 3 giri (30s rest tra esercizi, 90s tra giri)",
-        items: [
-          "Kettlebell swing — 15 rep (se KB max 12kg: 20-25 rep o swing a una mano alternata)",
-          "Push-up presa larga — 12 rep",
-          "Goblet squat — 12 rep",
-          "Plank — 30 secondi",
-        ],
-      },
-      {
-        name: "CIRCUITO B — 3 giri",
-        items: [
-          "Farmer carry manubri pesanti — 20 metri",
-          "Band pull-apart — 15 rep",
-          "Hip thrust bodyweight — 20 rep",
-          "Mountain climber lento — 20 rep totali",
-        ],
-      },
-      {
-        name: "CARDIO FINALE",
-        items: ["Bike o vogatore — 10 minuti ritmo sostenuto (RPE 6-7, zona aerobica)"],
-      },
-    ],
-  },
-  {
-    id: 5, day: "SABATO", session: "E – Lower Body + Core", tag: "Forza", tagColor: "#2A5FA5",
-    alert: "Ore 7:45 finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Seconda sessione gambe, enfasi core.",
-    exercises: [
-      { name: "Step-up basso (20-25 cm)", sets: 3, reps: "10 per lato", rest: "45s", rpe: "6", note: "Spinta dal tallone" },
-      { name: "Single leg deadlift", sets: 3, reps: "8-10 per lato", rest: "45s", rpe: "6", note: "Inizia senza carico" },
-      { name: "Glute bridge unilaterale", sets: 3, reps: "15 per lato", rest: "45s", rpe: "6", note: "" },
-      { name: "Leg curl seduto", sets: 3, reps: "12-15", rest: "45s", rpe: "6-7", note: "Priorità ginocchio" },
-      { name: "Ab wheel rollout", sets: 3, reps: "8-10", rest: "45s", rpe: "7", note: "Core anti-estensione" },
-      { name: "Side plank", sets: 2, reps: "25-30s per lato", rest: "30s", rpe: "6", note: "" },
-    ],
-  },
-  {
-    id: 6, day: "DOMENICA", session: "RIPOSO", tag: "Off", tagColor: "#888",
-    alert: "", exercises: [], offDay: true,
-  },
-];
+<!-- SETTIMANA TAB -->
+<div id="tab-settimana">
+  <div class="header">
+    <h1>Piano Allenamento</h1>
+    <div class="sub">Judo + Dimagrimento · 30 min · 6 giorni</div>
+  </div>
 
-const progressionWeeks = [
-  { week: "Settimana 1", color: "#4A7C59", desc: "Carichi CONSERVATIVI. Impara la tecnica. RPE max 6." },
-  { week: "Settimana 2", color: "#4A7C59", desc: "Completate tutte le reps? +2,5 kg sui grandi esercizi, +1,25 kg su braccia e isolamento." },
-  { week: "Settimana 3", color: "#C07A2A", desc: "Stessi carichi di Sett. 2 + aggiungi 1 serie agli esercizi principali (da 3 a 4)." },
-  { week: "Settimana 4 — DELOAD", color: "#B03A3A", desc: "Riduci il carico del 20%. Mantieni il volume. Obbligatorio, non saltare." },
-  { week: "Blocco 2 (Sett. 5+)", color: "#2A5FA5", desc: "Riparte dal carico di Sett. 3 + 5%. Recuperi piu brevi. RPE target 7-8." },
-];
+  <div class="week-strip">
+    <div class="day-pill active" onclick="showDay('lun')"><div class="pill-label">Lun</div><div class="pill-sub">Upper A</div></div>
+    <div class="day-pill" onclick="showDay('mar')"><div class="pill-label">Mar</div><div class="pill-sub">Lower A</div></div>
+    <div class="day-pill" onclick="showDay('mer')"><div class="pill-label">Mer</div><div class="pill-sub">Circuit</div></div>
+    <div class="day-pill judo-day" onclick="showDay('gio')"><div class="pill-label">Gio</div><div class="pill-sub">Judo Fit</div></div>
+    <div class="day-pill" onclick="showDay('ven')"><div class="pill-label">Ven</div><div class="pill-sub">Upper B</div></div>
+    <div class="day-pill judo-day" onclick="showDay('sab')"><div class="pill-label">Sab</div><div class="pill-sub">AMRAP</div></div>
+  </div>
 
-const warmup = [
-  { phase: "Attivazione (3 min)", items: ["Bike o vogatore leggero", "Marcia sul posto con braccia attive"] },
-  { phase: "Mobilita articolare (3-4 min)", items: ["Rotazioni spalle — 20 rep", "Cat-Cow vertebrale — 10 rep lente", "Hip circle in piedi — 10 per lato", "Ankle mobility a parete — 10 per lato", "Band pull-apart — 15 rep"] },
-  { phase: "Attivazione muscolare (2-3 min)", items: ["Glute bridge a terra — 15 rep", "Dead bug lento — 8 per lato", "Band clamshell — 12 per lato", "Facepull con elastico — 15 rep"] },
-];
-
-const cooldown = [
-  "Stretching quadricipite in piedi — 30s per lato",
-  "Stretching ischio-crurali seduto — 30s per lato",
-  "Figura 4 a terra per l'anca — 30s per lato",
-  "Stretching flessori avambraccio — 30s per lato (gomito)",
-  "Respirazione 4-4-4-4 — 1 minuto",
-];
-
-function Pill({ label, value, accent }) {
-  return (
-    <div style={{ background: accent ? "#EDF2FC" : "#F5F5F2", borderRadius: 8, padding: "6px 10px", textAlign: "center", minWidth: 52 }}>
-      <div style={{ fontSize: 10, color: "#999", fontWeight: 700, marginBottom: 2 }}>{label}</div>
-      <div style={{ fontSize: 15, fontWeight: 800, color: accent ? "#2A5FA5" : "#222" }}>{value}</div>
+  <!-- LUNEDI -->
+  <div id="day-lun" class="session visible">
+    <div class="session-header">
+      <div class="session-tag">Lunedì · Judo mattina</div>
+      <div class="session-title">Upper Push/Pull A</div>
+      <div class="session-meta">
+        <div class="meta-chip">⏱ 30 min</div>
+        <div class="meta-chip">🥋 Judo + Palestra</div>
+        <div class="meta-chip">Presa neutra</div>
+      </div>
     </div>
-  );
+    <div class="alert">⚡ Finito: shaker 30-40g proteine subito. Primo pasto alle 12:00. Cena con la famiglia entro le 20:30. Presa NEUTRA su tutti i movimenti di trazione (gomito sinistro).</div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 1</div>
+      <div class="ex-name">Panca piana</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">10-12</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">60s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6-7</div></div>
+      </div>
+      <div class="ex-note">Scapole retratte</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 2</div>
+      <div class="ex-name">Lat machine presa neutra</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">10-12</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">45s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6-7</div></div>
+      </div>
+      <div class="ex-note">Tira verso il mento</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 3</div>
+      <div class="ex-name">Shoulder press manubri</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">10-12</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">45s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6</div></div>
+      </div>
+      <div class="ex-note">Seduto</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 4</div>
+      <div class="ex-name">Cable row presa neutra</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">12-15</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">45s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6</div></div>
+      </div>
+      <div class="ex-note">Gomiti vicini al corpo</div>
+    </div>
+
+    <div id="log-lun" class="log-section">
+      <button class="log-toggle" onclick="toggleLog('lun')">
+        <span>📝 Logga sessione</span><span id="log-arrow-lun">▼</span>
+      </button>
+      <div id="log-form-lun" class="log-form">
+        <div class="log-ex-row"><div class="log-ex-label">Panca piana</div><div class="log-inputs"><input class="log-input" id="lun-1-kg" placeholder="kg" type="number"><input class="log-input" id="lun-1-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Lat machine</div><div class="log-inputs"><input class="log-input" id="lun-2-kg" placeholder="kg" type="number"><input class="log-input" id="lun-2-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Shoulder press</div><div class="log-inputs"><input class="log-input" id="lun-3-kg" placeholder="kg" type="number"><input class="log-input" id="lun-3-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Cable row</div><div class="log-inputs"><input class="log-input" id="lun-4-kg" placeholder="kg" type="number"><input class="log-input" id="lun-4-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <textarea class="log-note-area" id="lun-note" rows="2" placeholder="Note libere (es. gomito ok, stanco...)"></textarea>
+        <button class="log-save-btn" onclick="saveLog('lun', 'Upper Push/Pull A', ['Panca piana','Lat machine','Shoulder press','Cable row'])">Salva sessione</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARTEDI -->
+  <div id="day-mar" class="session">
+    <div class="session-header">
+      <div class="session-tag">Martedì</div>
+      <div class="session-title">Lower A</div>
+      <div class="session-meta">
+        <div class="meta-chip">⏱ 30 min</div>
+        <div class="meta-chip">🦵 Gambe + Core</div>
+      </div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 1</div>
+      <div class="ex-name">Goblet squat</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">10-12</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">60s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6-7</div></div>
+      </div>
+      <div class="ex-note">Talloni a terra, petto alto</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 2</div>
+      <div class="ex-name">Romanian deadlift</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">10-12</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">60s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">7</div></div>
+      </div>
+      <div class="ex-note">Schiena neutra, spingi i fianchi indietro</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 3</div>
+      <div class="ex-name">Bulgarian split squat</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">8 p/lato</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">60s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6-7</div></div>
+      </div>
+      <div class="ex-note">Manubri ai lati. Ginocchio non oltre la punta</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 4</div>
+      <div class="ex-name">Calf raise</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">15-20</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">30s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6</div></div>
+      </div>
+      <div class="ex-note">Su leg press o macchina dedicata</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 5</div>
+      <div class="ex-name">Plank anteriore</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">40s</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">30s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6</div></div>
+      </div>
+      <div class="ex-note">Glutei contratti, lombare neutra</div>
+    </div>
+
+    <div class="log-section">
+      <button class="log-toggle" onclick="toggleLog('mar')">
+        <span>📝 Logga sessione</span><span id="log-arrow-mar">▼</span>
+      </button>
+      <div id="log-form-mar" class="log-form">
+        <div class="log-ex-row"><div class="log-ex-label">Goblet squat</div><div class="log-inputs"><input class="log-input" id="mar-1-kg" placeholder="kg" type="number"><input class="log-input" id="mar-1-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Romanian deadlift</div><div class="log-inputs"><input class="log-input" id="mar-2-kg" placeholder="kg" type="number"><input class="log-input" id="mar-2-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Bulgarian split squat</div><div class="log-inputs"><input class="log-input" id="mar-3-kg" placeholder="kg" type="number"><input class="log-input" id="mar-3-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Calf raise</div><div class="log-inputs"><input class="log-input" id="mar-4-kg" placeholder="kg" type="number"><input class="log-input" id="mar-4-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Plank</div><div class="log-inputs"><input class="log-input" id="mar-5-kg" placeholder="sec" type="number"><input class="log-input" id="mar-5-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <textarea class="log-note-area" id="mar-note" rows="2" placeholder="Note libere..."></textarea>
+        <button class="log-save-btn" onclick="saveLog('mar', 'Lower A', ['Goblet squat','Romanian DL','Bulgarian','Calf raise','Plank'])">Salva sessione</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MERCOLEDI -->
+  <div id="day-mer" class="session">
+    <div class="session-header">
+      <div class="session-tag">Mercoledì · Metabolico</div>
+      <div class="session-title">Circuit Judo</div>
+      <div class="session-meta">
+        <div class="meta-chip">⏱ 30 min</div>
+        <div class="meta-chip">🔥 3 round</div>
+        <div class="meta-chip">No pausa intra</div>
+      </div>
+    </div>
+    <div class="alert">Questo workout è metabolico: brucia grasso, allena il grip e il core sotto fatica. Vai veloce ma controllato. La pausa è SOLO tra i round.</div>
+
+    <div class="circuit-block">
+      <div class="circuit-header">
+        <div class="circuit-label">⚡ Circuit A — 3 Round</div>
+        <div class="circuit-rounds">No pausa intra · 90s tra round</div>
+      </div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Flessioni</div><div class="circuit-ex-detail">12 reps (o max)</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">TRX row / inverted row</div><div class="circuit-ex-detail">12 reps</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Kettlebell swing</div><div class="circuit-ex-detail">15 reps</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Plank laterale</div><div class="circuit-ex-detail">20 sec p/lato</div></div>
+      <div class="rest-bar">🔴 REST 90 SECONDI → poi ripeti</div>
+    </div>
+
+    <div class="circuit-block">
+      <div class="circuit-header">
+        <div class="circuit-label">⚡ Circuit B — 3 Round</div>
+        <div class="circuit-rounds">No pausa intra · 90s tra round</div>
+      </div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Squat jump (o goblet squat)</div><div class="circuit-ex-detail">10 reps</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Pike push-up</div><div class="circuit-ex-detail">10 reps</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Plank laterale dinamico</div><div class="circuit-ex-detail">10 alzate p/lato</div></div>
+      <div class="rest-bar">🔴 REST 90 SECONDI → poi ripeti</div>
+    </div>
+
+    <div class="log-section">
+      <button class="log-toggle" onclick="toggleLog('mer')">
+        <span>📝 Logga sessione</span><span id="log-arrow-mer">▼</span>
+      </button>
+      <div id="log-form-mer" class="log-form">
+        <div class="log-ex-row"><div class="log-ex-label">Round completati (su 3+3)</div><div class="log-inputs"><input class="log-input" id="mer-1-kg" placeholder="n° round" type="number"><input class="log-input" id="mer-1-rpe" placeholder="RPE gen." type="number" step="0.5"></div></div>
+        <textarea class="log-note-area" id="mer-note" rows="2" placeholder="Note (es. KB usato, difficoltà...)"></textarea>
+        <button class="log-save-btn" onclick="saveLog('mer', 'Circuit Judo', ['Round completati'])">Salva sessione</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIOVEDI -->
+  <div id="day-gio" class="session">
+    <div class="session-header">
+      <div class="session-tag">Giovedì · Judo Fitness</div>
+      <div class="session-title">EMOM Grip & Core</div>
+      <div class="session-meta">
+        <div class="meta-chip">⏱ 30 min</div>
+        <div class="meta-chip">🥋 Pattern Judo</div>
+        <div class="meta-chip">EMOM 20 min</div>
+      </div>
+    </div>
+    <div class="alert alert-judo">🥋 Questo workout simula i pattern del judo: trazione esplosiva, grip, rotazioni, stabilità sotto fatica. Perfetto come giorno standalone o pre-tatami.</div>
+
+    <div class="emom-block">
+      <div class="emom-label">🕐 EMOM 20 minuti — 4 movimenti a rotazione</div>
+      <div class="circuit-ex"><div><div class="circuit-ex-name">Min 1 · Rope pull (o lat machine)</div><div style="font-size:11px;color:#666;margin-top:2px">Presa neutra · 8 reps esplosive</div></div></div>
+      <div class="circuit-ex"><div><div class="circuit-ex-name">Min 2 · Woodchop con manubrio</div><div style="font-size:11px;color:#666;margin-top:2px">8 reps p/lato — rotazione da kuzushi</div></div></div>
+      <div class="circuit-ex"><div><div class="circuit-ex-name">Min 3 · Kettlebell swing</div><div style="font-size:11px;color:#666;margin-top:2px">15 reps — potenza anche dai fianchi</div></div></div>
+      <div class="circuit-ex"><div><div class="circuit-ex-name">Min 4 · Burpee o squat jump</div><div style="font-size:11px;color:#666;margin-top:2px">8 reps — condizionamento</div></div></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Finisher · 5 min</div>
+      <div class="ex-name">Plank anteriore + Dead bug</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Plank</div><div class="stat-val">3×40s</div></div>
+        <div class="stat"><div class="stat-label">Dead bug</div><div class="stat-val">3×8</div></div>
+      </div>
+      <div class="ex-note">Riposo minimo, vai di fila</div>
+    </div>
+
+    <div class="log-section">
+      <button class="log-toggle" onclick="toggleLog('gio')">
+        <span>📝 Logga sessione</span><span id="log-arrow-gio">▼</span>
+      </button>
+      <div id="log-form-gio" class="log-form">
+        <div class="log-ex-row"><div class="log-ex-label">EMOM completato</div><div class="log-inputs"><input class="log-input" id="gio-1-kg" placeholder="min fatti" type="number"><input class="log-input" id="gio-1-rpe" placeholder="RPE gen." type="number" step="0.5"></div></div>
+        <textarea class="log-note-area" id="gio-note" rows="2" placeholder="Note (es. cavo usato, difficoltà...)"></textarea>
+        <button class="log-save-btn" onclick="saveLog('gio', 'EMOM Grip & Core', ['EMOM completato'])">Salva sessione</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VENERDI -->
+  <div id="day-ven" class="session">
+    <div class="session-header">
+      <div class="session-tag">Venerdì · Judo mattina</div>
+      <div class="session-title">Upper Push/Pull B</div>
+      <div class="session-meta">
+        <div class="meta-chip">⏱ 30 min</div>
+        <div class="meta-chip">🥋 Judo + Palestra</div>
+      </div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 1</div>
+      <div class="ex-name">Romanian deadlift manubri</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">10-12</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">60s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6-7</div></div>
+      </div>
+      <div class="ex-note">Schiena neutra, spingi i fianchi indietro</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 2</div>
+      <div class="ex-name">Dip alle parallele (o panca stretta)</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">8-10</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">60s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">7</div></div>
+      </div>
+      <div class="ex-note">Busto leggermente inclinato</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 3</div>
+      <div class="ex-name">Curl manubri alternati</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">10-12</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">45s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6-7</div></div>
+      </div>
+      <div class="ex-note">Supinazione completa in cima</div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Esercizio 4</div>
+      <div class="ex-name">Tricipiti cavo</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Serie</div><div class="stat-val">3</div></div>
+        <div class="stat"><div class="stat-label">Reps</div><div class="stat-val">12-15</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">30s</div></div>
+        <div class="stat rpe"><div class="stat-label">RPE</div><div class="stat-val">6</div></div>
+      </div>
+      <div class="ex-note">Gomiti fissi ai fianchi</div>
+    </div>
+
+    <div class="log-section">
+      <button class="log-toggle" onclick="toggleLog('ven')">
+        <span>📝 Logga sessione</span><span id="log-arrow-ven">▼</span>
+      </button>
+      <div id="log-form-ven" class="log-form">
+        <div class="log-ex-row"><div class="log-ex-label">Romanian deadlift</div><div class="log-inputs"><input class="log-input" id="ven-1-kg" placeholder="kg" type="number"><input class="log-input" id="ven-1-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Dip / Panca stretta</div><div class="log-inputs"><input class="log-input" id="ven-2-kg" placeholder="kg" type="number"><input class="log-input" id="ven-2-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Curl manubri</div><div class="log-inputs"><input class="log-input" id="ven-3-kg" placeholder="kg" type="number"><input class="log-input" id="ven-3-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Tricipiti cavo</div><div class="log-inputs"><input class="log-input" id="ven-4-kg" placeholder="kg" type="number"><input class="log-input" id="ven-4-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <textarea class="log-note-area" id="ven-note" rows="2" placeholder="Note libere..."></textarea>
+        <button class="log-save-btn" onclick="saveLog('ven', 'Upper Push/Pull B', ['Romanian DL','Dip','Curl','Tricipiti'])">Salva sessione</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SABATO -->
+  <div id="day-sab" class="session">
+    <div class="session-header">
+      <div class="session-tag">Sabato · Full Body</div>
+      <div class="session-title">AMRAP Judo Strength</div>
+      <div class="session-meta">
+        <div class="meta-chip">⏱ 30 min</div>
+        <div class="meta-chip">🔥 AMRAP</div>
+        <div class="meta-chip">Forza + Potenza</div>
+      </div>
+    </div>
+    <div class="alert">AMRAP: quanti round riesci in 20 minuti. Segna i round completati. Ogni settimana prova a fare uno in più.</div>
+
+    <div class="circuit-block">
+      <div class="circuit-header">
+        <div class="circuit-label">🔥 AMRAP 20 minuti</div>
+        <div class="circuit-rounds">Scrivi quanti round fai</div>
+      </div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Deadlift o trap bar</div><div class="circuit-ex-detail">5 reps pesanti</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Pull-up o lat machine presa neutra</div><div class="circuit-ex-detail">8 reps</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Push-up con pausa</div><div class="circuit-ex-detail">10 reps</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Plank + shoulder tap</div><div class="circuit-ex-detail">10 tap p/lato</div></div>
+      <div class="circuit-ex"><div class="circuit-ex-name">Box jump o squat jump</div><div class="circuit-ex-detail">6 reps esplosive</div></div>
+    </div>
+
+    <div class="ex-card">
+      <div class="ex-num">Finisher · 5 min</div>
+      <div class="ex-name">Grip training</div>
+      <div class="ex-stats">
+        <div class="stat"><div class="stat-label">Dead hang</div><div class="stat-val">3×max</div></div>
+        <div class="stat"><div class="stat-label">Rest</div><div class="stat-val">60s</div></div>
+      </div>
+      <div class="ex-note">Fondamentale per il judo — non saltarlo</div>
+    </div>
+
+    <div class="log-section">
+      <button class="log-toggle" onclick="toggleLog('sab')">
+        <span>📝 Logga sessione</span><span id="log-arrow-sab">▼</span>
+      </button>
+      <div id="log-form-sab" class="log-form">
+        <div class="log-ex-row"><div class="log-ex-label">Round AMRAP completati</div><div class="log-inputs"><input class="log-input" id="sab-1-kg" placeholder="n° round" type="number"><input class="log-input" id="sab-1-rpe" placeholder="RPE gen." type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Deadlift / Trap bar</div><div class="log-inputs"><input class="log-input" id="sab-2-kg" placeholder="kg" type="number"><input class="log-input" id="sab-2-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <div class="log-ex-row"><div class="log-ex-label">Dead hang</div><div class="log-inputs"><input class="log-input" id="sab-3-kg" placeholder="sec best" type="number"><input class="log-input" id="sab-3-rpe" placeholder="RPE" type="number" step="0.5"></div></div>
+        <textarea class="log-note-area" id="sab-note" rows="2" placeholder="Note libere..."></textarea>
+        <button class="log-save-btn" onclick="saveLog('sab', 'AMRAP Judo Strength', ['Round AMRAP','Deadlift','Dead hang'])">Salva sessione</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STORICO TAB -->
+<div id="tab-storico" style="display:none">
+  <div class="history-section">
+    <div class="header" style="padding:20px 0 16px;">
+      <h1>Storico</h1>
+      <div class="sub">Tutte le sessioni salvate</div>
+    </div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<!-- PROGRESSIONE TAB -->
+<div id="tab-progressione" style="display:none">
+  <div class="prog-section">
+    <div class="header" style="padding:20px 0 16px;">
+      <h1>Progressione</h1>
+      <div class="sub">Piano 8 settimane</div>
+    </div>
+
+    <div class="prog-card">
+      <div class="prog-week">Settimane 1-2</div>
+      <div class="prog-title">Adattamento</div>
+      <div class="prog-text">RPE 6-7 su tutti gli esercizi. Impara i movimenti, non spingere. Nei circuit completa tutti i round anche se lento.</div>
+    </div>
+    <div class="prog-card">
+      <div class="prog-week">Settimane 3-4</div>
+      <div class="prog-title">Progressione carico</div>
+      <div class="prog-text">Aumenta 2,5kg dove l'RPE è rimasto sotto 6 per 2 sessioni consecutive. Nei circuit riduci le pause a 75s.</div>
+    </div>
+    <div class="prog-card">
+      <div class="prog-week">Settimane 5-6</div>
+      <div class="prog-title">Intensità</div>
+      <div class="prog-text">RPE target sale a 7-8. Aggiungi 1 serie agli esercizi compound. EMOM: aumenta le reps di 1-2 per movimento.</div>
+    </div>
+    <div class="prog-card">
+      <div class="prog-week">Settimane 7-8</div>
+      <div class="prog-title">Peak + Deload</div>
+      <div class="prog-text">Settimana 7: massima intensità, RPE 8-9 sui compound. Settimana 8: deload, -40% volume, stessi pesi. Il corpo si adatta nel recupero.</div>
+    </div>
+
+    <div class="prog-card" style="border-color: var(--judo-accent);">
+      <div class="prog-week" style="color: var(--judo-accent);">Da Settembre</div>
+      <div class="prog-title">Con Judo 2x/settimana</div>
+      <div class="prog-text">Lun/Ven: volume palestra ridotto a 3 esercizi. Mer/Gio: mantieni circuit e EMOM. Sab: AMRAP più corto (15 min). Il judo diventa il cardio principale.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(tab) {
+  ['settimana','storico','progressione'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('nav button').forEach((b,i) => {
+    b.classList.toggle('active', ['settimana','storico','progressione'][i] === tab);
+  });
+  if (tab === 'storico') renderHistory();
 }
 
-function App() {
-  const [activeDay, setActiveDay] = useState(0);
-  const [view, setView] = useState("Settimana");
-  const d = days[activeDay];
-
-  return (
-    <div style={{ fontFamily: "-apple-system, system-ui, sans-serif", background: "#F2F2F0", minHeight: "100vh" }}>
-
-      {/* Header */}
-      <div style={{ background: "#111", color: "#fff", padding: "20px 16px 16px" }}>
-        <div style={{ fontSize: 11, letterSpacing: 3, color: "#777", marginBottom: 6, textTransform: "uppercase" }}>Programma 12 Settimane · Blocco 1</div>
-        <div style={{ fontSize: 22, fontWeight: 800 }}>Ricomposizione Corporea</div>
-        <div style={{ fontSize: 13, color: "#aaa", marginTop: 4 }}>5 giorni · 35-40 min · Palestra completa</div>
-      </div>
-
-      {/* Tab bar */}
-      <div style={{ background: "#fff", display: "flex", borderBottom: "1px solid #E0E0DC", position: "sticky", top: 0, zIndex: 10 }}>
-        {["Settimana", "Warm-up", "Progressione"].map(v => (
-          <button key={v} onClick={() => setView(v)} style={{
-            flex: 1, padding: "13px 0", border: "none", background: "none", cursor: "pointer",
-            fontSize: 13, fontWeight: 700, color: view === v ? "#111" : "#999",
-            borderBottom: view === v ? "3px solid #111" : "3px solid transparent",
-          }}>{v}</button>
-        ))}
-      </div>
-
-      {/* SETTIMANA */}
-      {view === "Settimana" && (
-        <div>
-          {/* Day pills */}
-          <div style={{ background: "#fff", padding: "12px 10px", display: "flex", gap: 6, overflowX: "auto", borderBottom: "1px solid #E0E0DC" }}>
-            {days.map(d2 => (
-              <button key={d2.id} onClick={() => setActiveDay(d2.id)} style={{
-                minWidth: 46, padding: "9px 4px", borderRadius: 10, border: "none", cursor: "pointer", textAlign: "center",
-                background: activeDay === d2.id ? "#111" : "#F5F5F2",
-                color: activeDay === d2.id ? "#fff" : "#555",
-              }}>
-                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.5 }}>{d2.day.slice(0,3)}</div>
-                <div style={{ width: 7, height: 7, borderRadius: "50%", background: d2.offDay ? "#ccc" : d2.restDay ? "#4A7C59" : d2.tagColor, margin: "4px auto 0" }} />
-              </button>
-            ))}
-          </div>
-
-          <div style={{ padding: "18px 14px" }}>
-            {/* Day header */}
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: d.tagColor, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>{d.day}</div>
-              <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.2, marginBottom: 10 }}>{d.session}</div>
-              {d.alert ? (
-                <div style={{ background: "#FEF9EC", border: "1px solid #F0D080", borderRadius: 8, padding: "10px 13px", fontSize: 13, color: "#7A5500", lineHeight: 1.5 }}>
-                  ⚠ {d.alert}
-                </div>
-              ) : null}
-            </div>
-
-            {/* Rest day */}
-            {d.restDay && (
-              <div style={{ background: "#fff", borderRadius: 12, padding: 18 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "#4A7C59", marginBottom: 14 }}>Attivita consigliate</div>
-                {d.restContent.map((item, i) => (
-                  <div key={i} style={{ fontSize: 16, color: "#333", marginBottom: 10, padding: "11px 13px", background: "#F0F7F2", borderRadius: 8 }}>{item}</div>
-                ))}
-              </div>
-            )}
-
-            {/* Off day */}
-            {d.offDay && (
-              <div style={{ background: "#fff", borderRadius: 12, padding: 32, textAlign: "center" }}>
-                <div style={{ fontSize: 48, marginBottom: 14 }}>😴</div>
-                <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Riposo completo</div>
-                <div style={{ fontSize: 15, color: "#666", lineHeight: 1.5 }}>Il recupero e parte del programma. Il muscolo cresce quando riposi.</div>
-              </div>
-            )}
-
-            {/* Circuit */}
-            {d.circuit && d.circuits.map((c, ci) => (
-              <div key={ci} style={{ background: "#fff", borderRadius: 12, padding: 16, marginBottom: 12 }}>
-                <div style={{ fontSize: 12, fontWeight: 800, color: "#B03A3A", letterSpacing: 0.5, marginBottom: 12, textTransform: "uppercase" }}>{c.name}</div>
-                {c.items.map((item, ii) => (
-                  <div key={ii} style={{ fontSize: 15, color: "#333", padding: "9px 0", borderBottom: ii < c.items.length - 1 ? "1px solid #F0F0EC" : "none", lineHeight: 1.4 }}>{item}</div>
-                ))}
-              </div>
-            ))}
-
-            {/* Exercises */}
-            {d.exercises && d.exercises.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {d.exercises.map((ex, i) => (
-                  <div key={i} style={{ background: "#fff", borderRadius: 12, padding: 15 }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: "#BBB", marginBottom: 4 }}>ESERCIZIO {i + 1}</div>
-                    <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2, marginBottom: 10 }}>{ex.name}</div>
-                    <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-                      <Pill label="Serie" value={ex.sets} />
-                      <Pill label="Reps" value={ex.reps} />
-                      <Pill label="Rest" value={ex.rest} />
-                      <Pill label="RPE" value={ex.rpe} accent />
-                    </div>
-                    {ex.note ? <div style={{ marginTop: 9, fontSize: 13, color: "#666", fontStyle: "italic" }}>→ {ex.note}</div> : null}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* WARM-UP */}
-      {view === "Warm-up" && (
-        <div style={{ padding: "18px 14px" }}>
-          <div style={{ fontSize: 21, fontWeight: 800, marginBottom: 4 }}>Riscaldamento</div>
-          <div style={{ fontSize: 13, color: "#666", marginBottom: 18 }}>8-10 minuti · Ogni sessione</div>
-          {warmup.map((ph, i) => (
-            <div key={i} style={{ background: "#fff", borderRadius: 12, padding: 16, marginBottom: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#4A7C59", marginBottom: 11 }}>{ph.phase}</div>
-              {ph.items.map((item, j) => (
-                <div key={j} style={{ fontSize: 15, color: "#333", padding: "8px 0", borderBottom: j < ph.items.length - 1 ? "1px solid #F0F0EC" : "none" }}>{item}</div>
-              ))}
-            </div>
-          ))}
-          <div style={{ fontSize: 21, fontWeight: 800, marginBottom: 4, marginTop: 24 }}>Defaticamento</div>
-          <div style={{ fontSize: 13, color: "#666", marginBottom: 18 }}>5 minuti · Dopo ogni sessione</div>
-          <div style={{ background: "#fff", borderRadius: 12, padding: 16 }}>
-            {cooldown.map((item, i) => (
-              <div key={i} style={{ fontSize: 15, color: "#333", padding: "8px 0", borderBottom: i < cooldown.length - 1 ? "1px solid #F0F0EC" : "none" }}>{item}</div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* PROGRESSIONE */}
-      {view === "Progressione" && (
-        <div style={{ padding: "18px 14px" }}>
-          <div style={{ fontSize: 21, fontWeight: 800, marginBottom: 4 }}>Progressione del carico</div>
-          <div style={{ fontSize: 13, color: "#666", marginBottom: 18 }}>Come aumentare i pesi settimana per settimana</div>
-          {progressionWeeks.map((w, i) => (
-            <div key={i} style={{ background: "#fff", borderRadius: 12, padding: 16, marginBottom: 10, borderLeft: `5px solid ${w.color}` }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: w.color, marginBottom: 7 }}>{w.week}</div>
-              <div style={{ fontSize: 16, color: "#333", lineHeight: 1.5 }}>{w.desc}</div>
-            </div>
-          ))}
-          <div style={{ background: "#EDF4EF", borderRadius: 12, padding: 18, marginTop: 6 }}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: "#2A4A33", marginBottom: 7 }}>Regola d'oro</div>
-            <div style={{ fontSize: 15, color: "#2A4A33", lineHeight: 1.6 }}>
-              Se non completi le reps con buona tecnica, il carico e troppo alto. Scala senza ego. La progressione costante batte sempre lo sforzo eroico del singolo giorno.
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
-  );
+function showDay(day) {
+  document.querySelectorAll('.session').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.day-pill').forEach(p => p.classList.remove('active'));
+  const days = ['lun','mar','mer','gio','ven','sab'];
+  document.getElementById('day-'+day).classList.add('visible');
+  document.querySelectorAll('.day-pill')[days.indexOf(day)].classList.add('active');
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+function toggleLog(day) {
+  const form = document.getElementById('log-form-'+day);
+  const arrow = document.getElementById('log-arrow-'+day);
+  const isOpen = form.classList.contains('open');
+  form.classList.toggle('open', !isOpen);
+  if (arrow) arrow.textContent = isOpen ? '▼' : '▲';
+}
+
+function saveLog(day, sessionName, exercises) {
+  const logs = JSON.parse(localStorage.getItem('training-logs') || '[]');
+  const entry = {
+    date: new Date().toLocaleDateString('it-IT'),
+    timestamp: Date.now(),
+    day,
+    sessionName,
+    exercises: exercises.map((ex, i) => ({
+      name: ex,
+      kg: document.getElementById(day+'-'+(i+1)+'-kg')?.value || '',
+      rpe: document.getElementById(day+'-'+(i+1)+'-rpe')?.value || ''
+    })).filter(e => e.kg || e.rpe),
+    note: document.getElementById(day+'-note')?.value || ''
+  };
+  logs.unshift(entry);
+  localStorage.setItem('training-logs', JSON.stringify(logs));
+
+  // feedback
+  const btn = event.target;
+  btn.textContent = '✅ Salvato!';
+  btn.style.background = '#00c96e';
+  setTimeout(() => { btn.textContent = 'Salva sessione'; btn.style.background = ''; }, 2000);
+
+  // close form
+  document.getElementById('log-form-'+day).classList.remove('open');
+  const arrow = document.getElementById('log-arrow-'+day);
+  if (arrow) arrow.textContent = '▼';
+}
+
+function renderHistory() {
+  const logs = JSON.parse(localStorage.getItem('training-logs') || '[]');
+  const container = document.getElementById('history-list');
+  if (logs.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>Nessuna sessione salvata.<br>Allenati e logga la prima!</p></div>';
+    return;
+  }
+  container.innerHTML = logs.map(log => `
+    <div class="history-day">
+      <div class="history-date">${log.date}</div>
+      <div class="history-session-name">${log.sessionName}</div>
+      ${log.exercises.map(ex => `
+        <div class="history-row">
+          <span>${ex.name}</span>
+          <span>${ex.kg ? ex.kg+'kg' : ''} ${ex.rpe ? '<span class="history-rpe">RPE '+ex.rpe+'</span>' : ''}</span>
+        </div>
+      `).join('')}
+      ${log.note ? `<div class="history-note">${log.note}</div>` : ''}
+    </div>
+  `).join('');
+}
 </script>
 </body>
 </html>
